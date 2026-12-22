@@ -7,11 +7,15 @@ const ProtectedRoute = ({children}) => {
 
     const navigate = useNavigate();
 
+    const isAllowed = user && user.role === 'recruiter';
+
     useEffect(()=>{
-        if(user === null || user.role !== 'recruiter'){
+        if(!isAllowed){
             navigate("/");
         }
-    },[]);
+    },[isAllowed]);
+
+    if(!isAllowed) return null;
 
     return (
         <>

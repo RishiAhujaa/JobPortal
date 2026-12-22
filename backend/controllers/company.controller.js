@@ -1,9 +1,17 @@
 import { Company } from "../models/company.model.js";
-// import {getDataUri} from "../utils/datauri.js";
-// import cloudinary from "../utils/cloudinary.js";
+import { uploadFile } from "../utils/cloudinary.js";
+
+const serverError=(res,error)=>{
+    console.log(error);
+    return res.status(500).json({
+        message:"Internal server error.",
+        success:false
+    });
+}
+
 export const registerCompany=async(req,res)=>{
     try{
-        const {companyName}=req.body;
+        const companyName=req.body.companyName?.trim();
         if(!companyName)
         {
             return res.status(400).json({
@@ -32,21 +40,14 @@ export const registerCompany=async(req,res)=>{
 
     }catch(error)
     {
-        console.log(error);
+        return serverError(res,error);
     }
 }
 
 export const getCompany=async (req,res)=>{
   try{
     const userId=req.id;
-    const companies=await Company.find({userId});
-    if(!companies)
-    {
-        return res.status(400).json({
-            message:"Companies not found",
-            success:false,
-        })
-    }
+    const companies=await Company.find({userId}).sort({createdAt:-1});
     return res.status(200).json({
         companies,
         success: true,
@@ -54,7 +55,7 @@ export const getCompany=async (req,res)=>{
 
   }catch(error)
   {
-    console.log(error);
+    return serverError(res,error);
   }
 }
 
@@ -74,37 +75,55 @@ export const getCompanyById=async (req,res)=>{
             company,
             success:true
         })
-        
+
     } catch (error) {
-        console.log(error);
+        return serverError(res,error);
     }
 }
 export const updateCompany = async (req, res) => {
     try {
         const { name, description, website, location } = req.body;
- 
-        const file = req.file;
-        // idhar cloudinary ayega
-        // const fileUri = getDataUri(file);
-        // const cloudResponse = await cloudinary.uploader.upload(fileUri.content);
-        // const logo = cloudResponse.secure_url;
-    
-        const updateData = { name, description, website, location };
 
-        const company = await Company.findByIdAndUpdate(req.params.id, updateData, { new: true });
-
+        const company = await Company.findById(req.params.id);
         if (!company) {
             return res.status(404).json({
                 message: "Company not found.",
                 success: false
             })
         }
+        // only the recruiter who registered the company can edit it
+        if (company.userId.toString() !== req.id) {
+            return res.status(403).json({
+                message: "You are not allowed to update this company.",
+                success: false
+            })
+        }
+        if (name && name !== company.name) {
+            const nameTaken = await Company.findOne({ name });
+            if (nameTaken) {
+                return res.status(400).json({
+                    message: "A company with this name already exists.",
+                    success: false
+                })
+            }
+            company.name = name;
+        }
+        if (description !== undefined) company.description = description;
+        if (website !== undefined) company.website = website;
+        if (location !== undefined) company.location = location;
+
+        const logo = await uploadFile(req.file);
+        if (logo) company.logo = logo;
+
+        await company.save();
+
         return res.status(200).json({
             message:"Company information updated.",
+            company,
             success:true
         })
 
     } catch (error) {
-        console.log(error);
+        return serverError(res,error);
     }
 }

@@ -12,9 +12,13 @@ import { setSingleCompany } from '@/redux/companySlice'
 
 const CompanyCreate = () => {
     const navigate = useNavigate();
-    const [companyName, setCompanyName] = useState();
+    const [companyName, setCompanyName] = useState("");
     const dispatch = useDispatch();
     const registerNewCompany = async () => {
+        if (!companyName.trim()) {
+            toast.error("Company name is required");
+            return;
+        }
         try {
             const res = await axios.post(`${COMPANY_API_END_POINT}/register`, {companyName}, {
                 headers:{
@@ -30,6 +34,7 @@ const CompanyCreate = () => {
             }
         } catch (error) {
             console.log(error);
+            toast.error(error?.response?.data?.message || "Something went wrong");
         }
     }
     return (

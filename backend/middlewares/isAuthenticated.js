@@ -13,7 +13,7 @@ try{
     if(!decode)
     {
         return res.status(401).json({
-           
+
             message:"Invalid token",
             success:false,
 
@@ -22,7 +22,12 @@ try{
     req.id=decode.userId;
     next();
 }catch(error){
+    // jwt.verify throws for expired or tampered tokens
     console.log(error);
+    return res.status(401).json({
+        message:"Session expired or invalid. Please login again.",
+        success:false,
+    })
 }
 }
 export default isAuthenticated;

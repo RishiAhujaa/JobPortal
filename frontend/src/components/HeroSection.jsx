@@ -26,6 +26,7 @@ const HeroSection = () => {
                         type="text"
                         placeholder='Find your dream jobs'
                         onChange={(e) => setQuery(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') searchJobHandler(); }}
                         className='outline-none border-none w-full'
 
                     />
